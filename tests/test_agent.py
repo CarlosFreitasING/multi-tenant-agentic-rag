@@ -69,6 +69,7 @@ class AgentTests(unittest.TestCase):
         answer = {"answer": "Resultado", "sources": []}
         with (
             patch("app.main.PUBLIC_DEMO_TENANT", "demo"),
+            patch("app.main.PUBLIC_DEMO_TENANTS", ()),
             patch("app.main.run_agent", return_value=answer) as run_agent,
         ):
             for headers in ({"X-Tenant-ID": "empresa_a"}, {}):
@@ -79,6 +80,28 @@ class AgentTests(unittest.TestCase):
                 )
                 self.assertEqual(response.status_code, 200, response.text)
                 run_agent.assert_called_with("Pregunta", "demo", "user")
+
+    def test_public_demo_selector_only_allows_configured_tenants(self):
+        answer = {"answer": "Resultado", "sources": []}
+        with (
+            patch("app.main.PUBLIC_DEMO_TENANT", "demo"),
+            patch("app.main.PUBLIC_DEMO_TENANTS", ("empresa_a", "empresa_b")),
+            patch("app.main.run_agent", return_value=answer) as run_agent,
+        ):
+            allowed = self.client.post(
+                "/query",
+                headers={"X-Tenant-ID": "empresa_b"},
+                json={"question": "Pregunta"},
+            )
+            denied = self.client.post(
+                "/query",
+                headers={"X-Tenant-ID": "empresa_c"},
+                json={"question": "Pregunta"},
+            )
+
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        self.assertEqual(denied.status_code, 403)
+        run_agent.assert_called_once_with("Pregunta", "empresa_b", "user")
 
     def test_invalid_tool_or_routing_failure_returns_503(self):
         self.select("unknown_tool")

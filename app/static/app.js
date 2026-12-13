@@ -1,6 +1,7 @@
 "use strict";
 
 const tenantInput = document.querySelector("#tenant");
+const tenantSelect = document.querySelector("#tenant-select");
 const tenantLabel = document.querySelector("#tenant-label");
 const tenantHint = document.querySelector("#tenant-hint");
 const roleInput = document.querySelector("#role");
@@ -35,7 +36,7 @@ const documentsList = document.querySelector("#documents-list");
 const refreshDocumentsButton = document.querySelector("#refresh-documents");
 const clearDocumentsButton = document.querySelector("#clear-documents");
 const controls = [
-  tenantInput, roleInput, pdfInput, questionInput,
+  tenantInput, tenantSelect, roleInput, pdfInput, questionInput,
   document.querySelector("#upload-button"), document.querySelector("#send-button"), clearButton,
   chatTab, documentsTab, guideTab, refreshDocumentsButton, clearDocumentsButton,
 ];
@@ -46,6 +47,7 @@ const histories = new Map();
 const blockedHistoryKeys = new Set();
 let loadedTenant = null;
 let loadedDocumentCount = 0;
+let publicTenantOptions = [];
 
 function showStatus(element, text, isError = false) {
   element.textContent = text;
@@ -82,7 +84,8 @@ function restoreTheme() {
 }
 
 function currentContext() {
-  return { tenant: tenantInput.value.trim(), role: roleInput.value };
+  const tenantControl = tenantSelect.hidden ? tenantInput : tenantSelect;
+  return { tenant: tenantControl.value.trim(), role: roleInput.value };
 }
 
 function validTenant(tenant) {
@@ -93,7 +96,7 @@ function requireContext(status) {
   const context = currentContext();
   if (!validTenant(context.tenant)) {
     showStatus(status, "Indica una empresa usando letras sin acentos, números, guiones o guiones bajos.", true);
-    tenantInput.focus();
+    (tenantSelect.hidden ? tenantInput : tenantSelect).focus();
     return null;
   }
   return context;
@@ -155,7 +158,10 @@ function restoreWorkspace() {
         || !["user", "admin"].includes(workspace.role)) {
       throw new Error("El espacio guardado tiene un formato inválido.");
     }
-    tenantInput.value = workspace.tenant;
+    const tenantControl = tenantSelect.hidden ? tenantInput : tenantSelect;
+    tenantControl.value = publicTenantOptions.length && !publicTenantOptions.includes(workspace.tenant)
+      ? publicTenantOptions[0]
+      : workspace.tenant;
     roleInput.value = workspace.role;
   } catch (error) {
     storageError(error);
@@ -407,13 +413,21 @@ documentsTab.addEventListener("click", () => {
 guideTab.addEventListener("click", () => activateView(guideView));
 refreshDocumentsButton.addEventListener("click", loadDocuments);
 clearDocumentsButton.addEventListener("click", () => deleteStoredDocuments());
-tenantInput.addEventListener("input", () => {
+function handleTenantInput() {
   renderHistory();
   resetDocuments();
-});
-tenantInput.addEventListener("change", () => {
+}
+
+function handleTenantChange() {
   saveWorkspace();
   if (!documentsView.hidden && validTenant(currentContext().tenant)) loadDocuments();
+}
+
+tenantInput.addEventListener("input", handleTenantInput);
+tenantInput.addEventListener("change", handleTenantChange);
+tenantSelect.addEventListener("change", () => {
+  handleTenantInput();
+  handleTenantChange();
 });
 roleInput.addEventListener("change", () => {
   saveWorkspace();
@@ -582,12 +596,38 @@ async function initializeWorkspace() {
       throw new Error("El servidor devolvió un proveedor de base vectorial no compatible.");
     }
     configureVectorDatabase(config.vector_db_provider);
-    if (typeof config.public_demo_tenant === "string" && validTenant(config.public_demo_tenant)) {
+    publicTenantOptions = Array.isArray(config.public_demo_tenants)
+      ? [...new Set(config.public_demo_tenants.filter(
+        (tenant) => typeof tenant === "string" && validTenant(tenant),
+      ))]
+      : [];
+    if (publicTenantOptions.length) {
+      tenantInput.hidden = true;
+      tenantSelect.hidden = false;
+      tenantLabel.htmlFor = tenantSelect.id;
+      tenantLabel.textContent = "Empresa de demostración";
+      tenantSelect.replaceChildren();
+      for (const tenant of publicTenantOptions) {
+        const option = document.createElement("option");
+        option.value = tenant;
+        option.textContent = tenant;
+        tenantSelect.append(option);
+      }
+      tenantSelect.value = publicTenantOptions[0];
+      tenantHint.textContent = `Demo compartida: todos pueden consultar, subir o borrar documentos de ${publicTenantOptions.join(" y ")}. Usa solo archivos ficticios.`;
+      restoreWorkspace();
+    } else if (typeof config.public_demo_tenant === "string" && validTenant(config.public_demo_tenant)) {
+      tenantInput.hidden = false;
+      tenantSelect.hidden = true;
+      tenantLabel.htmlFor = tenantInput.id;
       tenantInput.value = config.public_demo_tenant;
       tenantInput.readOnly = true;
       tenantLabel.textContent = "Empresa de demostración";
       tenantHint.textContent = "Demo compartida: todos los visitantes pueden modificar estos documentos.";
     } else {
+      tenantInput.hidden = false;
+      tenantSelect.hidden = true;
+      tenantLabel.htmlFor = tenantInput.id;
       restoreWorkspace();
     }
   } catch (error) {

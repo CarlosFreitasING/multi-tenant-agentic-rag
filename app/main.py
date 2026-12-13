@@ -12,7 +12,7 @@ from redis.exceptions import RedisError
 
 from app.agent import AgentServiceError, run_agent
 from app.cache import get_cached_answer, invalidate_tenant_cache, store_cached_answer
-from app.config import PUBLIC_DEMO_TENANT, REDIS_URL, VECTOR_DB_PROVIDER
+from app.config import PUBLIC_DEMO_TENANT, PUBLIC_DEMO_TENANTS, REDIS_URL, VECTOR_DB_PROVIDER
 from app.documents import DocumentServiceError, delete_documents, list_documents
 from app.ingestion import IngestionServiceError, InvalidDocumentError, ingest_pdf
 from app.retrieval import RetrievalServiceError
@@ -40,7 +40,8 @@ def frontend() -> FileResponse:
 @app.get("/runtime-config", include_in_schema=False)
 def runtime_config() -> dict:
     return {
-        "public_demo_tenant": PUBLIC_DEMO_TENANT,
+        "public_demo_tenant": PUBLIC_DEMO_TENANT if not PUBLIC_DEMO_TENANTS else None,
+        "public_demo_tenants": list(PUBLIC_DEMO_TENANTS),
         "vector_db_provider": VECTOR_DB_PROVIDER,
     }
 
@@ -79,13 +80,15 @@ class DeleteDocumentRequest(BaseModel):
 
 
 def require_tenant(x_tenant_id: str | None = Header(default=None, min_length=1)) -> str:
-    if PUBLIC_DEMO_TENANT:
+    if PUBLIC_DEMO_TENANT and not PUBLIC_DEMO_TENANTS:
         return PUBLIC_DEMO_TENANT
     if x_tenant_id is None:
         raise HTTPException(status_code=422, detail="Falta la cabecera X-Tenant-ID.")
     tenant_id = x_tenant_id.strip()
     if not tenant_id:
         raise HTTPException(status_code=422, detail="X-Tenant-ID no puede estar vacío.")
+    if PUBLIC_DEMO_TENANTS and tenant_id not in PUBLIC_DEMO_TENANTS:
+        raise HTTPException(status_code=403, detail="La empresa no está habilitada en esta demo.")
     return tenant_id
 
 

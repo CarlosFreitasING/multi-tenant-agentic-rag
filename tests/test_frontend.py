@@ -13,6 +13,7 @@ class FrontendTests(unittest.TestCase):
             with (
                 patch("app.main.VECTOR_DB_PROVIDER", "qdrant"),
                 patch("app.main.PUBLIC_DEMO_TENANT", None),
+                patch("app.main.PUBLIC_DEMO_TENANTS", ()),
             ):
                 runtime_config = client.get("/runtime-config")
             guide = client.get("/guia")
@@ -28,7 +29,11 @@ class FrontendTests(unittest.TestCase):
         self.assertIn('id="theme-toggle"', page.text)
         self.assertEqual(
             runtime_config.json(),
-            {"public_demo_tenant": None, "vector_db_provider": "qdrant"},
+            {
+                "public_demo_tenant": None,
+                "public_demo_tenants": [],
+                "vector_db_provider": "qdrant",
+            },
         )
         self.assertIn('href="https://aistudio.google.com/"', page.text)
         self.assertIn("Google AI Studio", page.text)
@@ -58,14 +63,20 @@ class FrontendTests(unittest.TestCase):
         with (
             patch("app.main.VECTOR_DB_PROVIDER", "weaviate"),
             patch("app.main.PUBLIC_DEMO_TENANT", "demo"),
+            patch("app.main.PUBLIC_DEMO_TENANTS", ("empresa_a", "empresa_b")),
             TestClient(app) as client,
         ):
             config = client.get("/runtime-config").json()
 
         self.assertEqual(
             config,
-            {"public_demo_tenant": "demo", "vector_db_provider": "weaviate"},
+            {
+                "public_demo_tenant": None,
+                "public_demo_tenants": ["empresa_a", "empresa_b"],
+                "vector_db_provider": "weaviate",
+            },
         )
+        self.assertIn('<select id="tenant-select" hidden></select>', client.get("/").text)
 
 
 if __name__ == "__main__":
