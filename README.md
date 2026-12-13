@@ -60,10 +60,12 @@ Pregunta → Redis ───┤
                                              └─ user  → Denegar acceso
 ```
 
-1. Una empresa sube un PDF con texto extraíble usando `POST /ingest`.
-2. El servicio almacena sus fragmentos y vectores en Qdrant con su `tenant_id`.
-3. Una pregunta enviada a `POST /query` consulta primero la caché. Si no hay resultado, el agente selecciona una herramienta.
-4. Para preguntas sobre documentos, se buscan hasta cuatro fragmentos de la empresa y Gemini genera la respuesta. La API devuelve `answer`, `sources` y `cached`.
+1. **FastAPI** recibe los PDF y las preguntas, junto con el identificador de empresa.
+2. **Ingesta:** extrae el texto del PDF, lo divide en fragmentos y usa Gemini para convertir cada fragmento en un vector.
+3. **Qdrant** guarda los fragmentos, sus vectores y datos como el nombre del archivo y la empresa. **No guarda el PDF completo** en este flujo.
+4. **LangGraph y Gemini** determinan si la pregunta debe ir a la búsqueda de documentos o a la herramienta de auditoría simulada.
+5. **Búsqueda RAG:** para una pregunta sobre documentos, se vectoriza la pregunta y Qdrant busca hasta cuatro fragmentos similares, filtrados por empresa. Gemini usa esos fragmentos para responder.
+6. **Redis** guarda la respuesta durante una hora. Si llega la misma pregunta para la misma empresa y rol, con la misma revisión, puede devolverla sin llamar al agente ni buscar otra vez.
 
 ## 🧰 Tecnologías
 
@@ -163,8 +165,9 @@ Las pruebas simulan las llamadas a Gemini; no sustituyen una prueba de integraci
 - **Sin autenticación ni autorización reales:** cualquiera con acceso a la API puede cambiar `X-Tenant-ID` o indicar el rol `admin`. El filtrado de Qdrant no basta para garantizar aislamiento entre empresas.
 - **Privacidad y costes:** los textos y nombres de los documentos, las preguntas y los fragmentos recuperados pueden enviarse a Google. Utiliza solo contenido que tengas permiso para compartir; las llamadas pueden consumir cuota o generar costes.
 - **Respuestas generadas:** las fuentes identifican los archivos recuperados, pero no garantizan que cada afirmación sea correcta.
+- **Selección de herramienta:** Gemini puede interpretar incorrectamente la pregunta; el agente no garantiza clasificar todas las solicitudes de auditoría.
 - **Alcance actual:** la auditoría es ficticia, no hay memoria de conversación y volver a ingerir un PDF crea nuevos puntos.
-- **Caché:** las respuestas se guardan durante una hora. Si Redis falla durante la invalidación tras una ingesta, una respuesta anterior podría reaparecer hasta que caduque.
+- **Caché:** la coincidencia depende del texto de la pregunta, no de su significado. Si Redis falla durante la invalidación tras una ingesta, una respuesta anterior podría reaparecer hasta que caduque.
 
 ## 📚 Más información
 
