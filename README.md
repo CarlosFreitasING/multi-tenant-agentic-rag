@@ -43,6 +43,23 @@ Pregunta → Caché Redis → Agente LangGraph → Búsqueda filtrada ┘
 Documentos recuperados + pregunta → Gemini → Respuesta y fuentes
 ```
 
+### 🔀 Flujo de decisión del agente
+
+```text
+                    ┌─ Sí existe ─→ Devolver respuesta guardada
+                    │
+Pregunta → Redis ───┤
+                    │
+                    └─ No existe ─→ Agente
+                                      │
+                                      ├─ Pregunta sobre documentos
+                                      │      └─ Buscar documentos → Gemini responde
+                                      │
+                                      └─ Pregunta sobre auditoría
+                                             ├─ admin → Mostrar auditoría simulada
+                                             └─ user  → Denegar acceso
+```
+
 1. Una empresa sube un PDF con texto extraíble usando `POST /ingest`.
 2. El servicio almacena sus fragmentos y vectores en Qdrant con su `tenant_id`.
 3. Una pregunta enviada a `POST /query` consulta primero la caché. Si no hay resultado, el agente selecciona una herramienta.
