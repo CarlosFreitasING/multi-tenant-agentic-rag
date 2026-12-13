@@ -60,10 +60,12 @@
 
     <main class="main">
       <header class="topbar">
-        <div class="breadcrumb"><span>ESPACIO DE TRABAJO</span><span aria-hidden="true">/</span><strong>Conversación</strong></div>
+        <div class="breadcrumb"><span>ESPACIO DE TRABAJO</span><span aria-hidden="true">/</span><strong id="active-view-label">Conversación</strong></div>
         <nav class="topbar-links" aria-label="Herramientas">
           <a class="api-link" href="/docs" target="_blank" rel="noopener noreferrer">Documentación API <span aria-hidden="true">↗</span></a>
+          <a class="api-link" href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio <span aria-hidden="true">↗</span></a>
           <a class="api-link" href="http://127.0.0.1:6333/dashboard#/collections/company_docs/graph" target="_blank" rel="noopener noreferrer">UI | Qdrant <span aria-hidden="true">↗</span></a>
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">☾</button>
         </nav>
       </header>
 
@@ -80,6 +82,7 @@
         <nav class="view-tabs" aria-label="Secciones del espacio de trabajo">
           <button type="button" class="view-tab active" id="chat-tab" aria-pressed="true">Conversación</button>
           <button type="button" class="view-tab" id="documents-tab" aria-pressed="false">Documentos en Qdrant</button>
+          <button type="button" class="view-tab" id="guide-tab" aria-pressed="false">Guía paso a paso</button>
         </nav>
 
         <section class="chat-card" id="chat-view" aria-labelledby="chat-title">
@@ -127,6 +130,17 @@
           <p class="documents-warning">Las cabeceras no están autenticadas. Borrar no afecta a otras empresas, pero no se puede deshacer.</p>
           <p id="documents-status" class="status documents-status" role="status" aria-live="polite"></p>
           <div id="documents-list" class="documents-list"></div>
+        </section>
+
+        <section class="guide-card" id="guide-view" aria-label="Guía paso a paso" hidden>
+          <iframe
+            class="guide-frame"
+            src="/guia"
+            id="guide-frame"
+            title="Guía para probar el sistema paso a paso"
+            loading="lazy"
+            sandbox
+          ></iframe>
         </section>
 
         <footer class="page-footer"><span>✦ &nbsp; CONSTRUIDO PARA APRENDER</span><span>FastAPI · Qdrant · Redis · Gemini · LangGraph</span></footer>

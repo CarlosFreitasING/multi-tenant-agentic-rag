@@ -14,10 +14,15 @@ const uploadStatus = document.querySelector("#upload-status");
 const queryStatus = document.querySelector("#query-status");
 const storageStatus = document.querySelector("#storage-status");
 const clearButton = document.querySelector("#clear-history");
+const themeToggle = document.querySelector("#theme-toggle");
 const chatTab = document.querySelector("#chat-tab");
 const documentsTab = document.querySelector("#documents-tab");
+const guideTab = document.querySelector("#guide-tab");
 const chatView = document.querySelector("#chat-view");
 const documentsView = document.querySelector("#documents-view");
+const guideView = document.querySelector("#guide-view");
+const guideFrame = document.querySelector("#guide-frame");
+const activeViewLabel = document.querySelector("#active-view-label");
 const documentsContext = document.querySelector("#documents-context");
 const documentsStatus = document.querySelector("#documents-status");
 const documentsList = document.querySelector("#documents-list");
@@ -26,10 +31,11 @@ const clearDocumentsButton = document.querySelector("#clear-documents");
 const controls = [
   tenantInput, roleInput, pdfInput, questionInput,
   document.querySelector("#upload-button"), document.querySelector("#send-button"), clearButton,
-  chatTab, documentsTab, refreshDocumentsButton, clearDocumentsButton,
+  chatTab, documentsTab, guideTab, refreshDocumentsButton, clearDocumentsButton,
 ];
 
 const WORKSPACE_KEY = "rag-workspace-v1";
+const THEME_KEY = "rag-theme-v1";
 const histories = new Map();
 const blockedHistoryKeys = new Set();
 let loadedTenant = null;
@@ -43,6 +49,30 @@ function showStatus(element, text, isError = false) {
 function storageError(error) {
   console.error("No se pudo acceder al historial local:", error);
   storageStatus.textContent = "No se pudo acceder al almacenamiento local. Los cambios podrían perderse al cerrar o recargar.";
+}
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  const nextTheme = isDark ? "dark" : "light";
+  const label = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+  document.documentElement.dataset.theme = nextTheme;
+  themeToggle.textContent = isDark ? "☀" : "☾";
+  themeToggle.setAttribute("aria-label", label);
+  themeToggle.setAttribute("aria-pressed", String(isDark));
+  themeToggle.title = label;
+  const guideUrl = `/guia?theme=${nextTheme}`;
+  if (guideFrame.getAttribute("src") !== guideUrl) guideFrame.setAttribute("src", guideUrl);
+}
+
+function restoreTheme() {
+  let theme = "light";
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+  } catch (error) {
+    storageError(error);
+  }
+  applyTheme(theme);
 }
 
 function currentContext() {
@@ -337,23 +367,28 @@ async function deleteStoredDocuments(filename = null) {
   }
 }
 
-chatTab.addEventListener("click", () => {
-  chatView.hidden = false;
-  documentsView.hidden = true;
-  chatTab.classList.add("active");
-  documentsTab.classList.remove("active");
-  chatTab.setAttribute("aria-pressed", "true");
-  documentsTab.setAttribute("aria-pressed", "false");
-});
+const viewTabs = [
+  { tab: chatTab, view: chatView, label: "Conversación" },
+  { tab: documentsTab, view: documentsView, label: "Documentos en Qdrant" },
+  { tab: guideTab, view: guideView, label: "Guía paso a paso" },
+];
+
+function activateView(selectedView) {
+  for (const { tab, view, label } of viewTabs) {
+    const active = view === selectedView;
+    view.hidden = !active;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-pressed", String(active));
+    if (active) activeViewLabel.textContent = label;
+  }
+}
+
+chatTab.addEventListener("click", () => activateView(chatView));
 documentsTab.addEventListener("click", () => {
-  chatView.hidden = true;
-  documentsView.hidden = false;
-  chatTab.classList.remove("active");
-  documentsTab.classList.add("active");
-  chatTab.setAttribute("aria-pressed", "false");
-  documentsTab.setAttribute("aria-pressed", "true");
+  activateView(documentsView);
   loadDocuments();
 });
+guideTab.addEventListener("click", () => activateView(guideView));
 refreshDocumentsButton.addEventListener("click", loadDocuments);
 clearDocumentsButton.addEventListener("click", () => deleteStoredDocuments());
 tenantInput.addEventListener("input", () => {
@@ -513,5 +548,16 @@ clearButton.addEventListener("click", () => {
   }
 });
 
+themeToggle.addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(theme);
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    storageError(error);
+  }
+});
+
+restoreTheme();
 restoreWorkspace();
 renderHistory();

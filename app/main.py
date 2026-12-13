@@ -1,8 +1,10 @@
 import logging
 from pathlib import Path
+from typing import Literal
 
+import markdown
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
@@ -19,13 +21,46 @@ from app.retrieval import RetrievalServiceError
 
 logger = logging.getLogger(__name__)
 app = FastAPI()
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = PROJECT_DIR / "app" / "static"
+SAMPLE_DOCUMENTS_DIR = PROJECT_DIR / "documentos_ejemplo"
+GUIDE_PATH = PROJECT_DIR / "PRUEBA_PASO_A_PASO.md"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount(
+    "/documentos_ejemplo",
+    StaticFiles(directory=SAMPLE_DOCUMENTS_DIR),
+    name="documentos_ejemplo",
+)
 
 
 @app.get("/", include_in_schema=False)
 def frontend() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/guia", include_in_schema=False)
+def project_guide(theme: Literal["light", "dark"] = "light") -> HTMLResponse:
+    guide_markdown = GUIDE_PATH.read_text(encoding="utf-8")
+    guide_html = markdown.markdown(guide_markdown, extensions=["fenced_code", "tables"])
+    page = f"""<!doctype html>
+<html lang="es" data-theme="{theme}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba paso a paso · RAG Workspace</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="guide-content">{guide_html}</main>
+</body>
+</html>"""
+    response = HTMLResponse(page)
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 class QueryRequest(BaseModel):

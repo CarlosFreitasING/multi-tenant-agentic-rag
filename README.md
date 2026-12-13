@@ -125,6 +125,8 @@ Abre **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)** para usar la interfaz 
 
 En la interfaz, escribe un identificador como `empresa_a`, selecciona el rol de demostración, sube un PDF y haz preguntas. En la pestaña **Documentos en Qdrant** puedes ver sus fragmentos o borrarlos tras confirmar. El identificador no crea una cuenta. El historial se guarda en el navegador, separado por empresa y rol; no se envía al agente como contexto y se puede borrar desde la interfaz. Es visible para quien tenga acceso a ese navegador, así que no lo uses con información sensible.
 
+La pestaña **Guía paso a paso** muestra la guía de pruebas dentro de la interfaz.
+
 La carpeta `documentos_ejemplo/` contiene dos PDF ficticios para `empresa_a` y dos para `empresa_b`. Selecciona el identificador correspondiente antes de subir cada archivo.
 
 Para detener los contenedores cuando termines:
