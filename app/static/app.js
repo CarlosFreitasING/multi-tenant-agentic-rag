@@ -1,6 +1,8 @@
 "use strict";
 
 const tenantInput = document.querySelector("#tenant");
+const tenantLabel = document.querySelector("#tenant-label");
+const tenantHint = document.querySelector("#tenant-hint");
 const roleInput = document.querySelector("#role");
 const pdfInput = document.querySelector("#pdf");
 const pdfDropZone = document.querySelector("#pdf-drop-zone");
@@ -23,6 +25,10 @@ const documentsView = document.querySelector("#documents-view");
 const guideView = document.querySelector("#guide-view");
 const guideFrame = document.querySelector("#guide-frame");
 const activeViewLabel = document.querySelector("#active-view-label");
+const vectorDbLink = document.querySelector("#vector-db-link");
+const technologyStack = document.querySelector("#technology-stack");
+const environmentName = document.querySelector("#environment-name");
+const environmentDetail = document.querySelector("#environment-detail");
 const documentsContext = document.querySelector("#documents-context");
 const documentsStatus = document.querySelector("#documents-status");
 const documentsList = document.querySelector("#documents-list");
@@ -334,7 +340,7 @@ async function deleteStoredDocuments(filename = null) {
   const action = filename === null
     ? `todos los documentos de ${context.tenant}`
     : `todos los fragmentos de «${filename}» de ${context.tenant}, incluidas las subidas repetidas`;
-  if (!window.confirm(`Se borrarán ${action} de Qdrant. Esta acción no se puede deshacer. ¿Continuar?`)) return;
+  if (!window.confirm(`Se borrarán ${action} de la base vectorial. Esta acción no se puede deshacer. ¿Continuar?`)) return;
 
   setBusy(true);
   showStatus(documentsStatus, "Borrando documentos...");
@@ -372,6 +378,16 @@ const viewTabs = [
   { tab: documentsTab, view: documentsView, label: "Documentos en Qdrant" },
   { tab: guideTab, view: guideView, label: "Guía paso a paso" },
 ];
+
+function configureVectorDatabase(provider) {
+  const name = provider === "weaviate" ? "Weaviate" : "Qdrant";
+  documentsTab.textContent = `Documentos en ${name}`;
+  viewTabs[1].label = `Documentos en ${name}`;
+  technologyStack.textContent = `FastAPI · ${name} · Redis · Gemini · LangGraph`;
+  vectorDbLink.hidden = provider === "weaviate";
+  environmentName.textContent = provider === "weaviate" ? "Demo en la nube" : "Entorno local";
+  environmentDetail.textContent = `Base vectorial: ${name}`;
+}
 
 function activateView(selectedView) {
   for (const { tab, view, label } of viewTabs) {
@@ -558,6 +574,27 @@ themeToggle.addEventListener("click", () => {
   }
 });
 
-restoreTheme();
-restoreWorkspace();
-renderHistory();
+async function initializeWorkspace() {
+  restoreTheme();
+  try {
+    const config = await requestJSON("/runtime-config");
+    if (config.vector_db_provider !== "qdrant" && config.vector_db_provider !== "weaviate") {
+      throw new Error("El servidor devolvió un proveedor de base vectorial no compatible.");
+    }
+    configureVectorDatabase(config.vector_db_provider);
+    if (typeof config.public_demo_tenant === "string" && validTenant(config.public_demo_tenant)) {
+      tenantInput.value = config.public_demo_tenant;
+      tenantInput.readOnly = true;
+      tenantLabel.textContent = "Empresa de demostración";
+      tenantHint.textContent = "Demo compartida: todos los visitantes pueden modificar estos documentos.";
+    } else {
+      restoreWorkspace();
+    }
+  } catch (error) {
+    showStatus(storageStatus, `No se pudo cargar la configuración de la demo: ${error.message}`, true);
+    restoreWorkspace();
+  }
+  renderHistory();
+}
+
+initializeWorkspace();

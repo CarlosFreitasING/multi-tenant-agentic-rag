@@ -8,8 +8,9 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from qdrant_client import QdrantClient, models
 
-from app.ingestion import CHUNK_OVERLAP, CHUNK_SIZE, COLLECTION_NAME, extract_chunks
+from app.ingestion import CHUNK_OVERLAP, CHUNK_SIZE, extract_chunks
 from app.main import app
+from app.vector_store import QDRANT_COLLECTION_NAME
 
 
 def make_pdf(text: str) -> bytes:
@@ -51,7 +52,8 @@ class IngestionTests(unittest.TestCase):
         proxy.close = Mock()
         try:
             with (
-                patch("app.ingestion.QdrantClient", return_value=proxy),
+                patch("app.vector_store.VECTOR_DB_PROVIDER", "qdrant"),
+                patch("app.vector_store.QdrantClient", return_value=proxy),
                 patch("app.ingestion.GEMINI_API_KEY", "test-key"),
                 patch("app.ingestion.genai.Client") as gemini,
                 TestClient(app) as client,
@@ -79,7 +81,7 @@ class IngestionTests(unittest.TestCase):
                     ("empresa_b", "b.pdf", "Contenido de la empresa B"),
                 ):
                     points, _ = database.scroll(
-                        COLLECTION_NAME,
+                        QDRANT_COLLECTION_NAME,
                         scroll_filter=models.Filter(must=[
                             models.FieldCondition(key="tenant_id", match=models.MatchValue(value=tenant))
                         ]),

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -9,6 +10,11 @@ class FrontendTests(unittest.TestCase):
     def test_home_and_frontend_assets_are_served(self):
         with TestClient(app) as client:
             page = client.get("/")
+            with (
+                patch("app.main.VECTOR_DB_PROVIDER", "qdrant"),
+                patch("app.main.PUBLIC_DEMO_TENANT", None),
+            ):
+                runtime_config = client.get("/runtime-config")
             guide = client.get("/guia")
             dark_guide = client.get("/guia?theme=dark")
             script = client.get("/static/app.js")
@@ -20,6 +26,10 @@ class FrontendTests(unittest.TestCase):
         self.assertIn('id="upload-form"', page.text)
         self.assertIn('id="guide-tab"', page.text)
         self.assertIn('id="theme-toggle"', page.text)
+        self.assertEqual(
+            runtime_config.json(),
+            {"public_demo_tenant": None, "vector_db_provider": "qdrant"},
+        )
         self.assertIn('href="https://aistudio.google.com/"', page.text)
         self.assertIn("Google AI Studio", page.text)
         self.assertIn(
@@ -43,6 +53,19 @@ class FrontendTests(unittest.TestCase):
         self.assertTrue(sample_pdf.content.startswith(b"%PDF-"))
         self.assertIn("javascript", script.headers["content-type"])
         self.assertIn("text/css", stylesheet.headers["content-type"])
+
+    def test_runtime_config_exposes_weaviate_for_the_deployed_frontend(self):
+        with (
+            patch("app.main.VECTOR_DB_PROVIDER", "weaviate"),
+            patch("app.main.PUBLIC_DEMO_TENANT", "demo"),
+            TestClient(app) as client,
+        ):
+            config = client.get("/runtime-config").json()
+
+        self.assertEqual(
+            config,
+            {"public_demo_tenant": "demo", "vector_db_provider": "weaviate"},
+        )
 
 
 if __name__ == "__main__":

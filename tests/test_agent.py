@@ -65,6 +65,21 @@ class AgentTests(unittest.TestCase):
         search.assert_called_once_with("¿Qué dice el documento?", "empresa_a")
         self.assertEqual(response.json()["sources"], ["a.pdf"])
 
+    def test_public_demo_uses_fixed_tenant_even_if_header_is_changed_or_missing(self):
+        answer = {"answer": "Resultado", "sources": []}
+        with (
+            patch("app.main.PUBLIC_DEMO_TENANT", "demo"),
+            patch("app.main.run_agent", return_value=answer) as run_agent,
+        ):
+            for headers in ({"X-Tenant-ID": "empresa_a"}, {}):
+                response = self.client.post(
+                    "/query",
+                    headers=headers,
+                    json={"question": "Pregunta"},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                run_agent.assert_called_with("Pregunta", "demo", "user")
+
     def test_invalid_tool_or_routing_failure_returns_503(self):
         self.select("unknown_tool")
         response = self.client.post(

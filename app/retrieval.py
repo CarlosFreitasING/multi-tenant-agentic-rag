@@ -5,12 +5,10 @@ from dataclasses import dataclass
 import httpx
 from google import genai
 from google.genai import errors, types
-from qdrant_client import QdrantClient, models
-from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
-from app.config import GEMINI_API_KEY, QDRANT_URL
+from app.config import GEMINI_API_KEY
 from app.embeddings import EmbeddingError, embed_text
-from app.ingestion import COLLECTION_NAME
+from app.vector_store import VectorStoreError, vector_store
 
 logger = logging.getLogger(__name__)
 ANSWER_MODEL = "gemini-3.5-flash-lite"
@@ -28,43 +26,34 @@ class DocumentChunk:
 
 
 def retrieve_chunks(question: str, tenant_id: str) -> list[DocumentChunk]:
-    client = QdrantClient(url=QDRANT_URL, timeout=10, check_compatibility=False)
     try:
-        if not client.collection_exists(COLLECTION_NAME):
-            return []
-        if not GEMINI_API_KEY:
-            raise RetrievalServiceError("Falta configurar GEMINI_API_KEY.")
+        with vector_store() as store:
+            if not store.collection_exists():
+                return []
+            if not GEMINI_API_KEY:
+                raise RetrievalServiceError("Falta configurar GEMINI_API_KEY.")
 
-        with genai.Client(api_key=GEMINI_API_KEY) as gemini:
-            vector = embed_text(gemini, f"task: question answering | query: {question}")
+            with genai.Client(api_key=GEMINI_API_KEY) as gemini:
+                vector = embed_text(gemini, f"task: question answering | query: {question}")
 
-        results = client.query_points(
-            collection_name=COLLECTION_NAME,
-            query=vector,
-            query_filter=models.Filter(must=[
-                models.FieldCondition(key="tenant_id", match=models.MatchValue(value=tenant_id))
-            ]),
-            limit=4,
-            with_payload=True,
-        )
-        chunks = []
-        for point in results.points:
-            payload = point.payload
-            if not isinstance(payload, dict) or payload.get("tenant_id") != tenant_id:
-                raise RetrievalServiceError("Qdrant devolvió un documento con una empresa incompatible.")
-            text = payload.get("text")
-            filename = payload.get("filename")
-            if not isinstance(text, str) or not text.strip() or not isinstance(filename, str) or not filename:
-                raise RetrievalServiceError("Qdrant devolvió un documento incompleto.")
-            chunks.append(DocumentChunk(text=text, filename=filename))
-        return chunks
+            results = store.search_chunks(vector, tenant_id, limit=4)
+            chunks = []
+            for result in results:
+                if result.tenant_id != tenant_id:
+                    raise RetrievalServiceError("La base vectorial devolvió un documento de otra empresa.")
+                if (
+                    not isinstance(result.text, str)
+                    or not result.text.strip()
+                    or not isinstance(result.filename, str)
+                    or not result.filename
+                ):
+                    raise RetrievalServiceError("La base vectorial devolvió un documento incompleto.")
+                chunks.append(DocumentChunk(text=result.text, filename=result.filename))
+            return chunks
     except EmbeddingError as exc:
         raise RetrievalServiceError(str(exc)) from exc
-    except (ResponseHandlingException, UnexpectedResponse, OSError) as exc:
-        logger.warning("Qdrant retrieval failed: %s", type(exc).__name__)
-        raise RetrievalServiceError("No se pudieron consultar los documentos en Qdrant.") from exc
-    finally:
-        client.close()
+    except VectorStoreError as exc:
+        raise RetrievalServiceError(str(exc)) from exc
 
 
 def answer_question(question: str, tenant_id: str) -> dict:

@@ -8,7 +8,7 @@ from qdrant_client.http.exceptions import ResponseHandlingException
 
 from app.cache import get_cached_answer, invalidate_tenant_cache, store_cached_answer
 from app.embeddings import VECTOR_SIZE
-from app.ingestion import COLLECTION_NAME
+from app.vector_store import QDRANT_COLLECTION_NAME
 from app.main import app
 
 
@@ -17,11 +17,11 @@ class DocumentTests(unittest.TestCase):
         self.database = QdrantClient(":memory:")
         self.addCleanup(self.database.close)
         self.database.create_collection(
-            COLLECTION_NAME,
+            QDRANT_COLLECTION_NAME,
             vectors_config=models.VectorParams(size=VECTOR_SIZE, distance=models.Distance.COSINE),
         )
         self.database.upsert(
-            collection_name=COLLECTION_NAME,
+            collection_name=QDRANT_COLLECTION_NAME,
             points=[
                 models.PointStruct(
                     id=str(uuid4()),
@@ -39,7 +39,10 @@ class DocumentTests(unittest.TestCase):
         )
         proxy = Mock(wraps=self.database)
         proxy.close = Mock()
-        client_patch = patch("app.documents.QdrantClient", return_value=proxy)
+        provider_patch = patch("app.vector_store.VECTOR_DB_PROVIDER", "qdrant")
+        provider_patch.start()
+        self.addCleanup(provider_patch.stop)
+        client_patch = patch("app.vector_store.QdrantClient", return_value=proxy)
         client_patch.start()
         self.addCleanup(client_patch.stop)
         invalidate_patch = patch("app.main.invalidate_tenant_cache")
@@ -96,10 +99,10 @@ class DocumentTests(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 422)
         self.invalidate.assert_not_called()
-        self.assertEqual(self.database.count(COLLECTION_NAME).count, 132)
+        self.assertEqual(self.database.count(QDRANT_COLLECTION_NAME).count, 132)
 
     def test_qdrant_failure_is_reported_and_cache_is_invalidated_after_delete_attempt(self):
-        with patch("app.documents.QdrantClient") as qdrant:
+        with patch("app.vector_store.QdrantClient") as qdrant:
             qdrant.return_value.collection_exists.side_effect = ResponseHandlingException(
                 ConnectionError("offline")
             )
@@ -110,7 +113,7 @@ class DocumentTests(unittest.TestCase):
         self.invalidate.assert_called_once_with("empresa_a")
 
     def test_missing_collection_is_empty(self):
-        self.database.delete_collection(COLLECTION_NAME)
+        self.database.delete_collection(QDRANT_COLLECTION_NAME)
         response = self.client.get("/documents", headers={"X-Tenant-ID": "empresa_a"})
         self.assertEqual(response.json(), {"tenant_id": "empresa_a", "documents": []})
 

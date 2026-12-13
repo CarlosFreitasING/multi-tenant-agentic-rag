@@ -18,9 +18,9 @@
 
       <div class="sidebar-section">
         <p class="eyebrow">ESPACIO DE TRABAJO</p>
-        <label for="tenant">Identificador de empresa</label>
+        <label id="tenant-label" for="tenant">Identificador de empresa</label>
         <input id="tenant" type="text" placeholder="Ej. empresa_a" autocomplete="off" maxlength="120">
-        <p class="hint">Usa letras sin acentos, números, guiones o guiones bajos. Es un identificador, no una cuenta.</p>
+        <p class="hint" id="tenant-hint">Usa letras sin acentos, números, guiones o guiones bajos. Es un identificador, no una cuenta.</p>
 
         <label for="role">Rol de demostración</label>
         <select id="role">
@@ -54,7 +54,7 @@
 
       <div class="sidebar-footer">
         <span class="status-dot"></span>
-        <span>Entorno local <small>Proyecto de aprendizaje</small></span>
+        <span><span id="environment-name">Entorno local</span><small id="environment-detail">Proyecto de aprendizaje</small></span>
       </div>
     </aside>
 
@@ -64,7 +64,7 @@
         <nav class="topbar-links" aria-label="Herramientas">
           <a class="api-link" href="/docs" target="_blank" rel="noopener noreferrer">Documentación API <span aria-hidden="true">↗</span></a>
           <a class="api-link" href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio <span aria-hidden="true">↗</span></a>
-          <a class="api-link" href="http://127.0.0.1:6333/dashboard#/collections/company_docs/graph" target="_blank" rel="noopener noreferrer">UI | Qdrant <span aria-hidden="true">↗</span></a>
+          <a class="api-link" id="vector-db-link" href="http://127.0.0.1:6333/dashboard#/collections/company_docs/graph" target="_blank" rel="noopener noreferrer">UI | Qdrant <span aria-hidden="true">↗</span></a>
           <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">☾</button>
         </nav>
       </header>
@@ -143,7 +143,7 @@
           ></iframe>
         </section>
 
-        <footer class="page-footer"><span>✦ &nbsp; CONSTRUIDO PARA APRENDER</span><span>FastAPI · Qdrant · Redis · Gemini · LangGraph</span></footer>
+        <footer class="page-footer"><span>✦ &nbsp; CONSTRUIDO PARA APRENDER</span><span id="technology-stack">FastAPI · Qdrant · Redis · Gemini · LangGraph</span></footer>
       </div>
     </main>
   </div>

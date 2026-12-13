@@ -2,11 +2,12 @@ fastapi
 Markdown
 uvicorn[standard]
 qdrant-client
+weaviate-client>=4.16,<5
 redis
 google-genai
 langgraph
 python-dotenv
 pypdf
 python-multipart
-httpx
+httpx<0.29
 typing-extensions

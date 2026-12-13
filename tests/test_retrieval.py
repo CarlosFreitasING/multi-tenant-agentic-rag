@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient, models
 
 from app.embeddings import VECTOR_SIZE
-from app.ingestion import COLLECTION_NAME
+from app.vector_store import QDRANT_COLLECTION_NAME
 from app.main import app
 from app.retrieval import NO_CONTEXT_ANSWER, answer_question
 
@@ -26,11 +26,11 @@ class RetrievalTests(unittest.TestCase):
         self.addCleanup(agent_patch.stop)
         self.database = QdrantClient(":memory:")
         self.database.create_collection(
-            COLLECTION_NAME,
+            QDRANT_COLLECTION_NAME,
             vectors_config=models.VectorParams(size=VECTOR_SIZE, distance=models.Distance.COSINE),
         )
         self.database.upsert(
-            collection_name=COLLECTION_NAME,
+            collection_name=QDRANT_COLLECTION_NAME,
             points=[
                 models.PointStruct(
                     id=str(uuid4()),
@@ -45,10 +45,12 @@ class RetrievalTests(unittest.TestCase):
         )
         proxy = Mock(wraps=self.database)
         proxy.close = Mock()
-        self.qdrant_patch = patch("app.retrieval.QdrantClient", return_value=proxy)
+        self.qdrant_patch = patch("app.vector_store.QdrantClient", return_value=proxy)
+        self.provider_patch = patch("app.vector_store.VECTOR_DB_PROVIDER", "qdrant")
         self.key_patch = patch("app.retrieval.GEMINI_API_KEY", "test-key")
         self.gemini_patch = patch("app.retrieval.genai.Client")
         self.qdrant_patch.start()
+        self.provider_patch.start()
         self.key_patch.start()
         gemini = self.gemini_patch.start()
         self.models = gemini.return_value.__enter__.return_value.models
@@ -63,6 +65,7 @@ class RetrievalTests(unittest.TestCase):
         self.client.__exit__(None, None, None)
         self.gemini_patch.stop()
         self.key_patch.stop()
+        self.provider_patch.stop()
         self.qdrant_patch.stop()
         self.database.close()
 
@@ -99,7 +102,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_search_returns_at_most_four_fragments(self):
         self.database.upsert(
-            collection_name=COLLECTION_NAME,
+            collection_name=QDRANT_COLLECTION_NAME,
             points=[
                 models.PointStruct(
                     id=str(uuid4()),
@@ -118,7 +121,7 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(len(response.json()["sources"]), 4)
 
     def test_missing_collection_returns_no_context_without_calling_gemini(self):
-        with patch("app.retrieval.COLLECTION_NAME", "nonexistent_collection"):
+        with patch("app.vector_store.QDRANT_COLLECTION_NAME", "nonexistent_collection"):
             response = self.client.post(
                 "/query", headers={"X-Tenant-ID": "empresa_a"}, json={"question": "Pregunta"}
             )
@@ -129,7 +132,7 @@ class RetrievalTests(unittest.TestCase):
     def test_unexpected_foreign_tenant_is_rejected(self):
         foreign = SimpleNamespace(payload={
             "tenant_id": "empresa_b", "filename": "b.pdf", "text": "Contenido privado"
-        })
+        }, id=str(uuid4()))
         with patch.object(self.database, "query_points", return_value=SimpleNamespace(points=[foreign])):
             response = self.client.post(
                 "/query", headers={"X-Tenant-ID": "empresa_a"}, json={"question": "Pregunta"}

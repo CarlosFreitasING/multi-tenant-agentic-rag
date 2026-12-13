@@ -92,24 +92,25 @@ La primera respuesta también puede estar en caché si ya hiciste esa pregunta.
 Cambiar un punto o una tilde puede producir otra entrada. Si subes o borras
 documentos, se intenta invalidar la caché de esa empresa.
 
-## 6. Mira los documentos en Qdrant
+## 6. Mira los documentos en la base vectorial
 
-1. Selecciona `empresa_a` y pulsa **Documentos en Qdrant**, junto a
-   **Conversación**.
+1. Selecciona `empresa_a` y pulsa la pestaña de documentos. Se llama
+   **Documentos en Qdrant** en local o **Documentos en Weaviate** en la
+   demo publicada.
 2. Deben aparecer los dos nombres de Aurora. Abre **Ver fragmentos** para
    leer el texto guardado.
 3. Cambia a `empresa_b` para ver los nombres de Boreal. Si es necesario,
    pulsa **Actualizar**.
 
-Qdrant guarda fragmentos, no el PDF completo. El orden mostrado puede ser
-distinto del original. Si subiste el mismo nombre más de una vez, sus
-fragmentos aparecen agrupados y habrá más de tres.
+La base vectorial guarda fragmentos, no el PDF completo. El orden mostrado
+puede ser distinto del original. Si subiste el mismo nombre más de una vez,
+sus fragmentos aparecen agrupados y habrá más de tres.
 
 ## 7. Prueba el borrado, si quieres
 
 **Esta acción no se puede deshacer desde la interfaz.**
 
-1. En **Documentos en Qdrant**, selecciona la empresa que quieras probar.
+1. En la pestaña de documentos, selecciona la empresa que quieras probar.
 2. Pulsa **Borrar documento** junto a un archivo y confirma.
 3. La lista se actualiza: ese archivo deja de aparecer para esa empresa.
 4. Como alternativa, **Limpiar empresa** borra todos los documentos de la
@@ -117,8 +118,8 @@ fragmentos aparecen agrupados y habrá más de tres.
 
 Al borrar un nombre se eliminan todas sus subidas con ese mismo nombre para
 esa empresa. No se borran los documentos de la otra empresa, los PDF de tu
-computadora ni el historial del navegador. Si quieres recuperarlos en
-Qdrant, debes volver a subir los PDF.
+computadora ni el historial del navegador. Si quieres recuperarlos, debes
+volver a subir los PDF.
 
 **Comprueba que el documento borrado ya no se usa:**
 

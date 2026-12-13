@@ -7,17 +7,16 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from qdrant_client import QdrantClient
-from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 from redis import Redis
 from redis.exceptions import RedisError
 
 from app.agent import AgentServiceError, run_agent
 from app.cache import get_cached_answer, invalidate_tenant_cache, store_cached_answer
-from app.config import QDRANT_URL, REDIS_URL
+from app.config import PUBLIC_DEMO_TENANT, REDIS_URL, VECTOR_DB_PROVIDER
 from app.documents import DocumentServiceError, delete_documents, list_documents
 from app.ingestion import IngestionServiceError, InvalidDocumentError, ingest_pdf
 from app.retrieval import RetrievalServiceError
+from app.vector_store import VectorStoreError, vector_store
 
 logger = logging.getLogger(__name__)
 app = FastAPI()
@@ -36,6 +35,14 @@ app.mount(
 @app.get("/", include_in_schema=False)
 def frontend() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/runtime-config", include_in_schema=False)
+def runtime_config() -> dict:
+    return {
+        "public_demo_tenant": PUBLIC_DEMO_TENANT,
+        "vector_db_provider": VECTOR_DB_PROVIDER,
+    }
 
 
 @app.get("/guia", include_in_schema=False)
@@ -71,23 +78,23 @@ class DeleteDocumentRequest(BaseModel):
     filename: str = Field(..., min_length=1)
 
 
-def require_tenant(x_tenant_id: str = Header(..., min_length=1)) -> str:
+def require_tenant(x_tenant_id: str | None = Header(default=None, min_length=1)) -> str:
+    if PUBLIC_DEMO_TENANT:
+        return PUBLIC_DEMO_TENANT
+    if x_tenant_id is None:
+        raise HTTPException(status_code=422, detail="Falta la cabecera X-Tenant-ID.")
     tenant_id = x_tenant_id.strip()
     if not tenant_id:
         raise HTTPException(status_code=422, detail="X-Tenant-ID no puede estar vacío.")
     return tenant_id
 
 
-def check_qdrant() -> bool:
+def check_vector_db() -> bool:
     try:
-        client = QdrantClient(url=QDRANT_URL, timeout=2, check_compatibility=False)
-        try:
-            client.get_collections()
-        finally:
-            client.close()
-        return True
-    except (ResponseHandlingException, UnexpectedResponse, OSError) as exc:
-        logger.warning("Qdrant health check failed: %s", type(exc).__name__)
+        with vector_store() as store:
+            return store.health()
+    except VectorStoreError as exc:
+        logger.warning("%s health check failed: %s", VECTOR_DB_PROVIDER, type(exc).__name__)
         return False
 
 
@@ -102,8 +109,11 @@ def check_redis() -> bool:
 
 @app.get("/health")
 def health() -> dict:
+    vector_db_name = (
+        VECTOR_DB_PROVIDER if VECTOR_DB_PROVIDER in {"qdrant", "weaviate"} else "vector_db"
+    )
     services = {
-        "qdrant": "ok" if check_qdrant() else "error",
+        vector_db_name: "ok" if check_vector_db() else "error",
         "redis": "ok" if check_redis() else "error",
     }
     if "error" in services.values():
