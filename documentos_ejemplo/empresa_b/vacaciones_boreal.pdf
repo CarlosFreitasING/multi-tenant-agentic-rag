@@ -1,0 +1,104 @@
+%PDF-1.3
+%âãÏÓ
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (POLITICA DE VACACIONES)
+/Author (Boreal Digital)
+/Subject (Documento ficticio para pruebas RAG)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 595 842 ]
+/Parent 2 0 R
+/Contents 7 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+>>
+endobj
+7 0 obj
+<<
+/Length 2518
+>>
+stream
+0.09 0.16 0.27 rg 0 808 595 34 re f
+BT /F2 10 Tf 1 1 1 rg 1 0 0 1 42 820 Tm (DOCUMENTO DE EJEMPLO  |  DATOS FICTICIOS) Tj ET
+BT /F2 19 Tf 0.10 0.17 0.29 rg 1 0 0 1 42 760 Tm (Boreal Digital) Tj ET
+BT /F1 10 Tf 0.36 0.43 0.54 rg 1 0 0 1 42 735 Tm (Empresa de prueba: empresa_b) Tj ET
+0.84 0.88 0.94 RG 42 718 m 553 718 l S
+BT /F2 15 Tf 0.20 0.31 0.57 rg 1 0 0 1 42 683 Tm (POLITICA DE VACACIONES) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 650 Tm (Cada persona dispone de 18 días laborables de vacaciones por año.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 629 Tm (Las vacaciones se solicitan con al menos 7 días de antelación.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 608 Tm (El departamento de personas revisa y aprueba cada solicitud.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 587 Tm (Se pueden trasladar hasta 2 días pendientes al año siguiente.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 566 Tm (Los sábados, domingos y festivos no cuentan como días laborables.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 545 Tm (Las solicitudes se registran mediante el portal de personas.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 524 Tm (Antes de reservar un viaje, la persona debe esperar la aprobación.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 503 Tm (La solicitud debe indicar el primer y el último día de ausencia.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 482 Tm (Cada equipo organiza la cobertura de tareas antes de las vacaciones.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 461 Tm (El saldo de vacaciones se puede consultar en el portal interno.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 440 Tm (Si dos solicitudes coinciden, el departamento habla con los afectados.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 419 Tm (La aprobación considera la continuidad del trabajo de cada equipo.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 398 Tm (Los cambios de fechas requieren una nueva confirmación de personas.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 377 Tm (Al salir, cada persona informa a su equipo de las tareas pendientes.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 356 Tm (Las dudas sobre el saldo se envían al departamento de personas.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 335 Tm (Esta política se aplica únicamente a la empresa ficticia Boreal Digital.) Tj ET
+0.84 0.88 0.94 RG 42 75 m 553 75 l S
+BT /F1 9 Tf 0.40 0.45 0.53 rg 1 0 0 1 42 58 Tm (Información ficticia creada para probar el sistema RAG.) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000158 00000 n 
+0000000217 00000 n 
+0000000266 00000 n 
+0000000408 00000 n 
+0000000505 00000 n 
+0000000607 00000 n 
+trailer
+<<
+/Size 8
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+3177
+%%EOF

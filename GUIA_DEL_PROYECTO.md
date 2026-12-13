@@ -523,3 +523,80 @@ En `http://127.0.0.1:8000/docs`, abre `POST /query`, indica un
 Con Gemini real, la selección puede equivocarse y se envía la pregunta a
 Google. Las pruebas automatizadas simulan esa selección para comprobar los
 permisos sin enviar datos ni claves a Google.
+
+## Fase 7: interfaz local e historial visible
+
+La interfaz está en `app/static/`:
+
+- `index.html` define los campos de empresa y rol, la subida de PDF y el chat.
+- `style.css` controla su apariencia.
+- `app.js` envía las peticiones y muestra las respuestas y sus fuentes.
+
+En `app/main.py` añadimos la ruta `/` y el acceso a los archivos estáticos.
+Los endpoints `/ingest` y `/query`, la ingesta y el RAG mantienen su
+funcionamiento. No es necesario añadir otro contenedor: inicia la API como
+antes y abre `http://127.0.0.1:8000/`.
+
+### Cómo probarla
+
+1. Inicia Qdrant y Redis con `docker compose up -d`.
+2. Inicia la API con `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`.
+3. Abre `http://127.0.0.1:8000/`, indica un identificador como `empresa_a`
+   y selecciona el rol de demostración.
+4. Selecciona un PDF con texto y pulsa **Subir documento**. El navegador
+   llama a `POST /ingest` con `X-Tenant-ID`.
+5. Escribe una pregunta y pulsa **Enviar**. El navegador llama a
+   `POST /query` con la pregunta, `X-Tenant-ID` y `X-User-Role`; la interfaz
+   muestra la respuesta, las fuentes y si procede de la caché.
+
+El identificador escrito no crea una empresa ni una cuenta real. El rol es
+solo una simulación y las cabeceras no están autenticadas.
+
+### Historial no significa memoria
+
+Las preguntas, respuestas y fuentes se guardan en `localStorage` del
+navegador, separadas por identificador de empresa y rol, para recuperarlas
+al recargar en ese navegador. No se envían al agente como contexto: cada
+pregunta sigue siendo independiente. No uses información sensible, ya que
+quien acceda a ese navegador puede ver los datos guardados. **Borrar
+historial** elimina la conversación local del identificador y rol
+seleccionados, pero no borra documentos ni la caché de Redis.
+
+Si el almacenamiento del navegador no está disponible, la interfaz avisa
+y mantiene el historial solo mientras la página siga abierta.
+
+## Fase 8: consultar y borrar documentos de una empresa
+
+La pestaña **Documentos en Qdrant** permite consultar los nombres y los
+fragmentos de texto de la empresa seleccionada. Debajo de cada fragmento
+muestra su ID de Qdrant, empresa, archivo y dimensión del vector (768). La
+pantalla no carga ni enseña los 768 valores del vector, para mantenerla legible.
+No muestra el PDF original porque no se guarda en Qdrant. Tampoco se guardó la
+posición original de cada fragmento, por lo que su orden en la interfaz puede
+ser diferente.
+
+Para borrar, hay dos opciones con confirmación:
+
+1. **Borrar documento** elimina los fragmentos con ese nombre y empresa.
+   Si se subió varias veces con el mismo nombre, se borran todas esas subidas.
+2. **Limpiar empresa** elimina todos los fragmentos de la empresa seleccionada,
+   sin borrar los de las demás empresas.
+
+El archivo de tu computadora y el historial de chat del navegador no se
+borran. Después de intentar un borrado, se intenta actualizar la revisión
+de la caché de esa empresa; si Redis falla, una respuesta antigua podría
+seguir disponible hasta que expire.
+
+El nuevo archivo `app/documents.py` consulta Qdrant y aplica siempre el filtro
+de `tenant_id`; para borrar un archivo añade también el filtro de `filename`.
+`app/main.py` añade `GET /documents`, `DELETE /documents/file` y
+`DELETE /documents`. El borrado por nombre recibe un JSON, por ejemplo
+`{"filename": "vacaciones_aurora.pdf"}`. Todos requieren `X-Tenant-ID`.
+Los endpoints siguen sin autenticación: cualquier cliente que conozca o
+indique un identificador puede consultar o borrar los datos de esa empresa.
+
+Los cuatro PDF de `documentos_ejemplo/` tienen entre 1.000 y 1.300 caracteres
+extraíbles y generan tres fragmentos cada uno. Si ya subiste las versiones
+anteriores, actualizar los archivos de tu computadora **no los reemplaza**
+en Qdrant: usa la pestaña de documentos para borrar las versiones antiguas
+antes de subir las nuevas, si no quieres duplicados.

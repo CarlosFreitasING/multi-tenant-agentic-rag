@@ -27,6 +27,8 @@ un agente para explorar cómo construir un servicio RAG para múltiples empresas
 - **Responde con contexto**: Gemini genera una respuesta a partir de los documentos recuperados y devuelve sus nombres como fuentes.
 - **Orquesta un agente**: LangGraph dirige la consulta a la búsqueda de documentos o a una herramienta de auditoría simulada.
 - **Reutiliza respuestas**: Redis guarda temporalmente las respuestas por empresa, pregunta y rol.
+- **Ofrece una interfaz local**: permite seleccionar empresa y rol, subir un PDF y conversar desde el navegador.
+- **Gestiona documentos por empresa**: muestra los fragmentos guardados y permite borrar un documento o limpiar la empresa seleccionada.
 - **Expone una API interactiva**: FastAPI ofrece documentación y pruebas manuales desde el navegador.
 
 > **Proyecto de demostración local:** las cabeceras de empresa y rol no están autenticadas. No lo uses con datos sensibles ni como sistema multi-tenant de producción. Consulta [seguridad y limitaciones](#-seguridad-y-limitaciones).
@@ -119,7 +121,11 @@ docker compose up -d
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Abre **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** para explorar la API y probarla desde el navegador. Qdrant y Redis se publican solo en `localhost`.
+Abre **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)** para usar la interfaz o **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** para explorar la API. Qdrant y Redis se publican solo en `localhost`.
+
+En la interfaz, escribe un identificador como `empresa_a`, selecciona el rol de demostración, sube un PDF y haz preguntas. En la pestaña **Documentos en Qdrant** puedes ver sus fragmentos o borrarlos tras confirmar. El identificador no crea una cuenta. El historial se guarda en el navegador, separado por empresa y rol; no se envía al agente como contexto y se puede borrar desde la interfaz. Es visible para quien tenga acceso a ese navegador, así que no lo uses con información sensible.
+
+La carpeta `documentos_ejemplo/` contiene dos PDF ficticios para `empresa_a` y dos para `empresa_b`. Selecciona el identificador correspondiente antes de subir cada archivo.
 
 Para detener los contenedores cuando termines:
 
@@ -136,6 +142,9 @@ Los volúmenes de datos se conservan; `docker compose down -v` también los elim
 | `GET` | `/health` | Comprueba la conexión con Qdrant y Redis. |
 | `POST` | `/ingest` | Recibe un PDF y lo asocia al `X-Tenant-ID` indicado. |
 | `POST` | `/query` | Responde una pregunta para el `X-Tenant-ID` indicado. |
+| `GET` | `/documents` | Lista los archivos y fragmentos de la empresa indicada. |
+| `DELETE` | `/documents/file` | Borra los fragmentos de un nombre de archivo de la empresa indicada. Recibe `{"filename": "archivo.pdf"}`. |
+| `DELETE` | `/documents` | Borra todos los fragmentos de la empresa indicada. |
 
 ### Prueba rápida desde `/docs`
 
@@ -167,6 +176,8 @@ Las pruebas simulan las llamadas a Gemini; no sustituyen una prueba de integraci
 - **Respuestas generadas:** las fuentes identifican los archivos recuperados, pero no garantizan que cada afirmación sea correcta.
 - **Selección de herramienta:** Gemini puede interpretar incorrectamente la pregunta; el agente no garantiza clasificar todas las solicitudes de auditoría.
 - **Alcance actual:** la auditoría es ficticia, no hay memoria de conversación y volver a ingerir un PDF crea nuevos puntos.
+- **Historial local:** preguntas, respuestas y fuentes se guardan en el navegador, no en el servidor; borrar el historial local no borra documentos ni entradas de Redis.
+- **Gestión de documentos:** borrar un nombre elimina todas las subidas con ese mismo nombre para la empresa; Qdrant no almacena el PDF original ni el orden de sus fragmentos. El borrado no modifica archivos locales ni el historial del navegador.
 - **Caché:** la coincidencia depende del texto de la pregunta, no de su significado. Si Redis falla durante la invalidación tras una ingesta, una respuesta anterior podría reaparecer hasta que caduque.
 
 ## 📚 Más información

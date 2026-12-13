@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172945">
+  <title>RAG Workspace</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="RAG Workspace, inicio">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span><strong>RAG Workspace</strong><small>Tu biblioteca inteligente</small></span>
+      </a>
+
+      <div class="sidebar-section">
+        <p class="eyebrow">ESPACIO DE TRABAJO</p>
+        <label for="tenant">Identificador de empresa</label>
+        <input id="tenant" type="text" placeholder="Ej. empresa_a" autocomplete="off" maxlength="120">
+        <p class="hint">Usa letras sin acentos, números, guiones o guiones bajos. Es un identificador, no una cuenta.</p>
+
+        <label for="role">Rol de demostración</label>
+        <select id="role">
+          <option value="user">Usuario</option>
+          <option value="admin">Administrador</option>
+        </select>
+        <p class="hint">Los roles no están autenticados.</p>
+      </div>
+
+      <div class="sidebar-section document-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">BASE DE CONOCIMIENTO</p>
+            <h2>Agregar documento</h2>
+          </div>
+          <span class="document-icon" aria-hidden="true">↗</span>
+        </div>
+        <p class="sidebar-copy">Sube un PDF con texto para poder hacerle preguntas.</p>
+        <form id="upload-form">
+          <label class="file-picker" id="pdf-drop-zone" for="pdf">
+            <span class="file-icon" aria-hidden="true">＋</span>
+            <strong>Seleccionar PDF</strong>
+            <span>o arrastra aquí un archivo PDF</span>
+            <span id="file-name">Ningún archivo seleccionado</span>
+          </label>
+          <input id="pdf" class="visually-hidden" type="file" accept=".pdf,application/pdf" required>
+          <button id="upload-button" class="button button-light" type="submit">Subir documento <span aria-hidden="true">↑</span></button>
+        </form>
+        <p id="upload-status" class="status sidebar-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span>Entorno local <small>Proyecto de aprendizaje</small></span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>ESPACIO DE TRABAJO</span><span aria-hidden="true">/</span><strong>Conversación</strong></div>
+        <nav class="topbar-links" aria-label="Herramientas">
+          <a class="api-link" href="/docs" target="_blank" rel="noopener noreferrer">Documentación API <span aria-hidden="true">↗</span></a>
+          <a class="api-link" href="http://127.0.0.1:6333/dashboard#/collections/company_docs/graph" target="_blank" rel="noopener noreferrer">UI | Qdrant <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
+
+      <div class="main-content">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow accent">TU ASISTENTE DE DOCUMENTOS</p>
+            <h1>Conversa con tus documentos<span>.</span></h1>
+            <p>Haz preguntas y encuentra respuestas basadas en los archivos de tu empresa.</p>
+          </div>
+          <span class="heading-badge"><span class="status-dot"></span> RAG MULTI-TENANT</span>
+        </div>
+
+        <nav class="view-tabs" aria-label="Secciones del espacio de trabajo">
+          <button type="button" class="view-tab active" id="chat-tab" aria-pressed="true">Conversación</button>
+          <button type="button" class="view-tab" id="documents-tab" aria-pressed="false">Documentos en Qdrant</button>
+        </nav>
+
+        <section class="chat-card" id="chat-view" aria-labelledby="chat-title">
+          <div class="chat-header">
+            <div class="chat-identity">
+              <span class="assistant-icon" aria-hidden="true">✦</span>
+              <div><h2 id="chat-title">Asistente RAG</h2><p id="chat-context">Selecciona una empresa para empezar</p></div>
+            </div>
+            <button type="button" class="clear-button" id="clear-history">Borrar historial</button>
+          </div>
+
+          <div class="memory-note">
+            <span aria-hidden="true">ⓘ</span>
+            <p><strong>Historial local, no memoria.</strong> Se guarda en este navegador; el agente recibe cada pregunta por separado.</p>
+          </div>
+          <p id="storage-status" class="status storage-status" role="status" aria-live="polite"></p>
+
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Historial de conversación"></div>
+          <p id="query-status" class="status query-status" role="status" aria-live="polite"></p>
+
+          <form id="query-form" class="composer">
+            <label class="visually-hidden" for="question">Tu pregunta</label>
+            <textarea id="question" placeholder="Escribe una pregunta sobre tus documentos..." rows="1" required></textarea>
+            <button id="send-button" class="button button-primary" type="submit">Enviar <span aria-hidden="true">↑</span></button>
+          </form>
+          <p class="composer-hint">Las respuestas se basan en los fragmentos encontrados. Revisa siempre las fuentes.</p>
+        </section>
+
+        <section class="documents-card" id="documents-view" aria-labelledby="documents-title" hidden>
+          <div class="documents-header">
+            <div>
+              <p class="eyebrow accent">BASE DE CONOCIMIENTO</p>
+              <h2 id="documents-title">Documentos de la empresa</h2>
+              <p id="documents-context">Selecciona una empresa para ver sus documentos.</p>
+            </div>
+            <div class="documents-actions">
+              <button type="button" class="secondary-button" id="refresh-documents">Actualizar</button>
+              <button type="button" class="danger-button" id="clear-documents" disabled>Limpiar empresa</button>
+            </div>
+          </div>
+          <div class="memory-note">
+            <span aria-hidden="true">ⓘ</span>
+            <p>Se muestran el texto y los datos técnicos de cada fragmento, no el PDF original. Las subidas con el mismo nombre se agrupan; al borrar se eliminan todas las de ese nombre para esta empresa.</p>
+          </div>
+          <p class="documents-warning">Las cabeceras no están autenticadas. Borrar no afecta a otras empresas, pero no se puede deshacer.</p>
+          <p id="documents-status" class="status documents-status" role="status" aria-live="polite"></p>
+          <div id="documents-list" class="documents-list"></div>
+        </section>
+
+        <footer class="page-footer"><span>✦ &nbsp; CONSTRUIDO PARA APRENDER</span><span>FastAPI · Qdrant · Redis · Gemini · LangGraph</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

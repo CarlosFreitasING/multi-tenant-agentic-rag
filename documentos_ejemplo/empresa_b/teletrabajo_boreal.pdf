@@ -1,0 +1,104 @@
+%PDF-1.3
+%âãÏÓ
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (POLITICA DE TELETRABAJO)
+/Author (Boreal Digital)
+/Subject (Documento ficticio para pruebas RAG)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 595 842 ]
+/Parent 2 0 R
+/Contents 7 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+>>
+endobj
+7 0 obj
+<<
+/Length 2564
+>>
+stream
+0.09 0.16 0.27 rg 0 808 595 34 re f
+BT /F2 10 Tf 1 1 1 rg 1 0 0 1 42 820 Tm (DOCUMENTO DE EJEMPLO  |  DATOS FICTICIOS) Tj ET
+BT /F2 19 Tf 0.10 0.17 0.29 rg 1 0 0 1 42 760 Tm (Boreal Digital) Tj ET
+BT /F1 10 Tf 0.36 0.43 0.54 rg 1 0 0 1 42 735 Tm (Empresa de prueba: empresa_b) Tj ET
+0.84 0.88 0.94 RG 42 718 m 553 718 l S
+BT /F2 15 Tf 0.20 0.31 0.57 rg 1 0 0 1 42 683 Tm (POLITICA DE TELETRABAJO) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 650 Tm (Se puede trabajar desde casa tres días por semana: martes, jueves y viernes.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 629 Tm (Los otros dos días laborables se trabaja en la oficina.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 608 Tm (El horario común de disponibilidad es de 09:00 a 14:00.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 587 Tm (Cada persona coordina sus reuniones con los demás miembros de su equipo.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 566 Tm (Los lunes y miércoles se reservan para colaborar en la oficina.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 545 Tm (Para trabajar desde casa se utiliza el equipo facilitado por la empresa.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 524 Tm (La persona debe disponer de conexión suficiente para las reuniones.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 503 Tm (Los problemas técnicos se comunican al equipo de soporte interno.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 482 Tm (Los documentos de trabajo deben guardarse en las herramientas autorizadas.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 461 Tm (No se deben compartir contraseñas ni dejar equipos abiertos sin vigilancia.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 440 Tm (Las reuniones con clientes se coordinan con antelación con el equipo.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 419 Tm (Si hay una necesidad excepcional, el responsable puede acordar un cambio.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 398 Tm (Las pausas y el registro de jornada siguen las normas habituales.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 377 Tm (Cada persona informa al equipo cuando no esté disponible.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 356 Tm (Las dudas sobre la organización se consultan con el responsable del equipo.) Tj ET
+BT /F1 10 Tf 0.15 0.20 0.27 rg 1 0 0 1 42 335 Tm (Esta política se aplica únicamente a la empresa ficticia Boreal Digital.) Tj ET
+0.84 0.88 0.94 RG 42 75 m 553 75 l S
+BT /F1 9 Tf 0.40 0.45 0.53 rg 1 0 0 1 42 58 Tm (Información ficticia creada para probar el sistema RAG.) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000159 00000 n 
+0000000218 00000 n 
+0000000267 00000 n 
+0000000409 00000 n 
+0000000506 00000 n 
+0000000608 00000 n 
+trailer
+<<
+/Size 8
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+3224
+%%EOF

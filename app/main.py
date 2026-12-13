@@ -1,6 +1,9 @@
 import logging
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
@@ -10,15 +13,27 @@ from redis.exceptions import RedisError
 from app.agent import AgentServiceError, run_agent
 from app.cache import get_cached_answer, invalidate_tenant_cache, store_cached_answer
 from app.config import QDRANT_URL, REDIS_URL
+from app.documents import DocumentServiceError, delete_documents, list_documents
 from app.ingestion import IngestionServiceError, InvalidDocumentError, ingest_pdf
 from app.retrieval import RetrievalServiceError
 
 logger = logging.getLogger(__name__)
 app = FastAPI()
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def frontend() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 class QueryRequest(BaseModel):
     question: str = Field(..., min_length=1)
+
+
+class DeleteDocumentRequest(BaseModel):
+    filename: str = Field(..., min_length=1)
 
 
 def require_tenant(x_tenant_id: str = Header(..., min_length=1)) -> str:
@@ -75,6 +90,38 @@ def ingest(file: UploadFile = File(...), tenant_id: str = Depends(require_tenant
         file.file.close()
     invalidate_tenant_cache(tenant_id)
     return {"status": "ok", "filename": file.filename, "tenant_id": tenant_id, "chunks": count}
+
+
+@app.get("/documents")
+def documents(tenant_id: str = Depends(require_tenant)) -> dict:
+    try:
+        return {"tenant_id": tenant_id, "documents": list_documents(tenant_id)}
+    except DocumentServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.delete("/documents/file")
+def delete_document(request: DeleteDocumentRequest, tenant_id: str = Depends(require_tenant)) -> dict:
+    if not request.filename.strip():
+        raise HTTPException(status_code=422, detail="El nombre del documento no puede estar vacío.")
+    try:
+        delete_documents(tenant_id, request.filename)
+    except DocumentServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    finally:
+        invalidate_tenant_cache(tenant_id)
+    return {"status": "ok", "tenant_id": tenant_id, "filename": request.filename}
+
+
+@app.delete("/documents")
+def clear_documents(tenant_id: str = Depends(require_tenant)) -> dict:
+    try:
+        delete_documents(tenant_id)
+    except DocumentServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    finally:
+        invalidate_tenant_cache(tenant_id)
+    return {"status": "ok", "tenant_id": tenant_id}
 
 
 @app.post("/query")
