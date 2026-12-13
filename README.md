@@ -1,0 +1,154 @@
+<div align="center">
+
+# 🤖 Multi-Tenant Agentic RAG
+
+**Pregunta a tus documentos. Obtén respuestas con contexto y fuentes.**
+
+Un proyecto de aprendizaje que combina búsqueda semántica, IA generativa y
+un agente para explorar cómo construir un servicio RAG para múltiples empresas.
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/IA-Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Vectores-Qdrant-DC244C)
+![Redis](https://img.shields.io/badge/Cach%C3%A9-Redis-DC382D?logo=redis&logoColor=white)
+![LangGraph](https://img.shields.io/badge/Agente-LangGraph-1C3C3C)
+
+[Inicio rápido](#-inicio-rápido) · [API](#-api) · [Arquitectura](#-cómo-funciona) · [Seguridad](#-seguridad-y-limitaciones)
+
+</div>
+
+---
+
+## ✨ ¿Qué hace?
+
+- **Ingiere documentos PDF**: extrae su texto, lo divide en fragmentos y genera embeddings con Gemini.
+- **Busca por significado**: recupera fragmentos relevantes en Qdrant filtrados por el identificador de empresa.
+- **Responde con contexto**: Gemini genera una respuesta a partir de los documentos recuperados y devuelve sus nombres como fuentes.
+- **Orquesta un agente**: LangGraph dirige la consulta a la búsqueda de documentos o a una herramienta de auditoría simulada.
+- **Reutiliza respuestas**: Redis guarda temporalmente las respuestas por empresa, pregunta y rol.
+- **Expone una API interactiva**: FastAPI ofrece documentación y pruebas manuales desde el navegador.
+
+> **Proyecto de demostración local:** las cabeceras de empresa y rol no están autenticadas. No lo uses con datos sensibles ni como sistema multi-tenant de producción. Consulta [seguridad y limitaciones](#-seguridad-y-limitaciones).
+
+## 🧭 Cómo funciona
+
+```text
+PDF → Extracción y fragmentación → Embeddings de Gemini → Qdrant
+                                                             │
+Pregunta → Caché Redis → Agente LangGraph → Búsqueda filtrada ┘
+                                  │
+                                  └─→ Auditoría simulada
+
+Documentos recuperados + pregunta → Gemini → Respuesta y fuentes
+```
+
+1. Una empresa sube un PDF con texto extraíble usando `POST /ingest`.
+2. El servicio almacena sus fragmentos y vectores en Qdrant con su `tenant_id`.
+3. Una pregunta enviada a `POST /query` consulta primero la caché. Si no hay resultado, el agente selecciona una herramienta.
+4. Para preguntas sobre documentos, se buscan hasta cuatro fragmentos de la empresa y Gemini genera la respuesta. La API devuelve `answer`, `sources` y `cached`.
+
+## 🧰 Tecnologías
+
+| Herramienta | Función |
+| --- | --- |
+| **FastAPI** | API HTTP y documentación interactiva |
+| **Google Gemini** | Embeddings, selección de herramienta y generación de respuestas |
+| **LangGraph** | Flujo del agente |
+| **Qdrant** | Almacenamiento y búsqueda vectorial |
+| **Redis** | Caché de respuestas |
+| **Docker Compose** | Servicios locales de Qdrant y Redis |
+
+## 🚀 Inicio rápido
+
+### Requisitos
+
+- Python 3.10 o superior.
+- Docker y Docker Compose.
+- Una clave válida de la API de Gemini, con acceso a los modelos configurados y cuota disponible.
+
+### 1. Clonar el repositorio
+
+```powershell
+git clone https://github.com/CarlosFreitasING/multi-tenant-agentic-rag.git
+cd multi-tenant-agentic-rag
+```
+
+### 2. Preparar el entorno de Python
+
+En PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 3. Configurar la clave
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edita `.env` y añade tu clave en `GEMINI_API_KEY`. Las direcciones predeterminadas de Qdrant y Redis funcionan cuando la API se ejecuta en tu equipo.
+
+**Nunca compartas ni subas tu clave.** `.env` y sus variantes están excluidos de Git; `.env.example` es únicamente una plantilla sin clave.
+
+### 4. Iniciar los servicios y la API
+
+```powershell
+docker compose up -d
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Abre **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** para explorar la API y probarla desde el navegador. Qdrant y Redis se publican solo en `localhost`.
+
+Para detener los contenedores cuando termines:
+
+```powershell
+docker compose down
+```
+
+Los volúmenes de datos se conservan; `docker compose down -v` también los elimina.
+
+## 📡 API
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/health` | Comprueba la conexión con Qdrant y Redis. |
+| `POST` | `/ingest` | Recibe un PDF y lo asocia al `X-Tenant-ID` indicado. |
+| `POST` | `/query` | Responde una pregunta para el `X-Tenant-ID` indicado. |
+
+### Prueba rápida desde `/docs`
+
+1. Abre `POST /ingest`, pulsa **Try it out**, indica `empresa_a` como `X-Tenant-ID` y selecciona un PDF de prueba con texto.
+2. Abre `POST /query`, utiliza el mismo identificador y envía:
+
+   ```json
+   {
+     "question": "¿Qué información contiene el documento?"
+   }
+   ```
+
+3. Consulta la respuesta, las fuentes y el campo `cached`. Si repites exactamente la pregunta, puede responderse desde la caché.
+
+`X-User-Role` es opcional: por defecto se trata como `user`; el valor `admin` permite acceder a la herramienta de auditoría **simulada** cuando el agente la selecciona. Esta cabecera no constituye autenticación.
+
+## 🧪 Pruebas
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Las pruebas simulan las llamadas a Gemini; no sustituyen una prueba de integración con el servicio real.
+
+## 🔒 Seguridad y limitaciones
+
+- **Sin autenticación ni autorización reales:** cualquiera con acceso a la API puede cambiar `X-Tenant-ID` o indicar el rol `admin`. El filtrado de Qdrant no basta para garantizar aislamiento entre empresas.
+- **Privacidad y costes:** los textos y nombres de los documentos, las preguntas y los fragmentos recuperados pueden enviarse a Google. Utiliza solo contenido que tengas permiso para compartir; las llamadas pueden consumir cuota o generar costes.
+- **Respuestas generadas:** las fuentes identifican los archivos recuperados, pero no garantizan que cada afirmación sea correcta.
+- **Alcance actual:** la auditoría es ficticia, no hay memoria de conversación y volver a ingerir un PDF crea nuevos puntos.
+- **Caché:** las respuestas se guardan durante una hora. Si Redis falla durante la invalidación tras una ingesta, una respuesta anterior podría reaparecer hasta que caduque.
+
+## 📚 Más información
+
+La [guía del proyecto](GUIA_DEL_PROYECTO.md) explica paso a paso la infraestructura, la ingesta, el flujo RAG, la caché y el agente.
